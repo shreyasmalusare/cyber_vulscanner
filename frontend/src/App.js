@@ -1,53 +1,127 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import './App.css';
+import './styles/cyberpunk.css';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import MagicCursor from './components/MagicCursor';
+import NetworkBackground from './components/NetworkBackground';
+import ScanHero from './components/ScanHero';
+import Dashboard from './components/Dashboard';
+import InspectorPanel from './components/InspectorPanel';
+import ScanLogStream from './components/ScanLogStream';
+import ThreatMeter from './components/ThreatMeter';
+import { Toaster } from './components/ui/toaster';
+import { mockScanResults, mockScanLogs } from './mocks/vulnerabilityData';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+/**
+ * Main App Component
+ * 
+ * Features:
+ * - Magic cursor with particle trail
+ * - Animated network background
+ * - Scan hero with URL input
+ * - Live scan log streaming
+ * - Animated threat meter
+ * - Dashboard with vulnerability cards
+ * - Inspector panel for detailed view
+ * 
+ * DEMO-ONLY: Uses mock data. In production, replace with actual backend API calls.
+ */
+function App() {
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanResults, setScanResults] = useState(null);
+  const [scanLogs, setScanLogs] = useState([]);
+  const [selectedVuln, setSelectedVuln] = useState(null);
+  const [currentRiskScore, setCurrentRiskScore] = useState(0);
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
+  // DEMO: Simulate scanning process
+  const handleScanStart = (scanConfig) => {
+    setIsScanning(true);
+    setScanResults(null);
+    setScanLogs([]);
+    setCurrentRiskScore(0);
+
+    // Simulate log streaming
+    let logIndex = 0;
+    const logInterval = setInterval(() => {
+      if (logIndex < mockScanLogs.length) {
+        setScanLogs((prev) => [...prev, mockScanLogs[logIndex]]);
+        logIndex++;
+      } else {
+        clearInterval(logInterval);
+      }
+    }, 200);
+
+    // Simulate risk score increase
+    let score = 0;
+    const scoreInterval = setInterval(() => {
+      if (score < mockScanResults.riskScore) {
+        score += 2;
+        setCurrentRiskScore(Math.min(score, mockScanResults.riskScore));
+      } else {
+        clearInterval(scoreInterval);
+      }
+    }, 100);
+
+    // Complete scan after logs finish
+    setTimeout(() => {
+      setIsScanning(false);
+      setScanResults(mockScanResults);
+      setCurrentRiskScore(mockScanResults.riskScore);
+    }, mockScanLogs.length * 200 + 500);
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+    <BrowserRouter>
+      <div className="relative min-h-screen overflow-x-hidden bg-[#07070A] text-white font-ui">
+        {/* Magic Cursor */}
+        <MagicCursor />
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
+        {/* Animated Network Background */}
+        <NetworkBackground isScanning={isScanning} />
+
+        {/* Toast Notifications */}
+        <Toaster />
+
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route
+            path="/"
+            element={
+              <div className="relative z-10">
+                {/* Hero Section */}
+                {!scanResults && (
+                  <ScanHero onScanStart={handleScanStart} isScanning={isScanning} />
+                )}
+
+                {/* Scanning State */}
+                {isScanning && (
+                  <div className="mx-auto max-w-7xl px-4 py-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <ScanLogStream logs={scanLogs} isScanning={isScanning} />
+                      <ThreatMeter riskScore={currentRiskScore} isScanning={isScanning} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Results Dashboard */}
+                {scanResults && !isScanning && (
+                  <>
+                    <Dashboard scanResults={scanResults} onVulnClick={setSelectedVuln} />
+                    
+                    {/* Inspector Panel */}
+                    {selectedVuln && (
+                      <InspectorPanel
+                        vulnerability={selectedVuln}
+                        onClose={() => setSelectedVuln(null)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            }
+          />
         </Routes>
-      </BrowserRouter>
-    </div>
+      </div>
+    </BrowserRouter>
   );
 }
 
