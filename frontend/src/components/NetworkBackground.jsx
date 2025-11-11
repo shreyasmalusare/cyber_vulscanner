@@ -35,16 +35,6 @@ const NetworkBackground = ({ isScanning = false }) => {
     let width = window.innerWidth;
     let height = window.innerHeight;
 
-    // Set canvas size
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-      initNodes();
-    };
-    resize();
-
     // Create network nodes
     const initNodes = () => {
       nodesRef.current = [];
@@ -60,7 +50,16 @@ const NetworkBackground = ({ isScanning = false }) => {
         });
       }
     };
-    initNodes();
+
+    // Set canvas size
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      initNodes();
+    };
+    resize();
 
     // Track mouse position
     const handleMouseMove = (e) => {
